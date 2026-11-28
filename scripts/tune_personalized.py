@@ -7,7 +7,8 @@ chromafix/recolor/params/personalized.json, which recolor_matrix(..., "personali
 reads.
 
 Only split == "tune" images are loaded. Severities are tuned from 1.0 down, each step
-starting from the previous step's result.
+starting from the previous step's result; a second
+pass from 0.1 up lets each step try its lower neighbour's solution too.
 
 Usage:
     python -m scripts.tune_personalized                 # full run, ~10-30 min on a laptop
@@ -30,6 +31,7 @@ from chromafix.recolor.personalized import (
     FIXED_ALPHA,
     FIXED_WEIGHTS,
     ShiftParams,
+    load_params,
     params_to_json,
 )
 from chromafix.recolor.tuning import (
@@ -58,6 +60,20 @@ def load_tune_images(
     return images, dropped
 
 
+def _step_record(images, cvd_type, severity, best, score, kw) -> dict:
+    return {
+        "severity": severity,
+        "alpha": round(best.alpha, 4),
+        "w": [round(best.w[0], 4), round(best.w[1], 4)],
+        "score": round(score, 4),
+        "score_none": round(tuning_score(images, cvd_type, severity, None, **kw), 4),
+        "score_fixed_shift": round(
+            tuning_score(images, cvd_type, severity, ShiftParams(FIXED_ALPHA, FIXED_WEIGHTS), **kw),
+            4,
+        ),
+    }
+
+
 def tune_type(
     images: list[TuneImage],
     cvd_type: str,
@@ -65,39 +81,40 @@ def tune_type(
     pair_cap: float,
     naturalness_weight: float,
     maxfev: int,
+    passes: tuple[str, ...] = ("down", "up"),
+    init: dict[float, ShiftParams] | None = None,
 ) -> list[dict]:
-    """Tune one CVD type at every severity, strongest first, warm-starting each step."""
-    steps = []
-    prev: ShiftParams | None = None
-    for severity in sorted(severities, reverse=True):
-        t0 = time.time()
-        starts = [prev] if prev else []
-        best, score = tune_step(
-            images, cvd_type, severity, starts, pair_cap, naturalness_weight, maxfev
-        )
-        kw = dict(pair_cap=pair_cap, naturalness_weight=naturalness_weight)
-        score_none = tuning_score(images, cvd_type, severity, None, **kw)
-        score_fixed_shift = tuning_score(
-            images, cvd_type, severity, ShiftParams(FIXED_ALPHA, FIXED_WEIGHTS), **kw
-        )
-        steps.append(
-            {
-                "severity": severity,
-                "alpha": round(best.alpha, 4),
-                "w": [round(best.w[0], 4), round(best.w[1], 4)],
-                "score": round(score, 4),
-                "score_none": round(score_none, 4),
-                "score_fixed_shift": round(score_fixed_shift, 4),
-            }
-        )
-        print(
-            f"{cvd_type} {severity:.1f}: alpha={best.alpha:.3f} w=({best.w[0]:.3f}, "
-            f"{best.w[1]:.3f}) score={score:.3f} (none {score_none:.3f}, "
-            f"fixed shift {score_fixed_shift:.3f}) [{time.time() - t0:.0f}s]",
-            flush=True,
-        )
-        prev = best
-    return sorted(steps, key=lambda s: s["severity"])
+    """Tune one CVD type at every severity.
+
+    Each pass walks the severities in one direction ("down" from 1.0, then "up" from 0.1)
+    and seeds every step with the neighbouring step's result and the step's current best,
+    so a step stuck in a local optimum can pick up a better neighbour's solution. A step's
+    score never goes down between passes.
+    """
+    kw = dict(pair_cap=pair_cap, naturalness_weight=naturalness_weight)
+    best: dict[float, tuple[ShiftParams, float]] = {}
+    for s, p in (init or {}).items():
+        if s in severities:
+            best[s] = (p, tuning_score(images, cvd_type, s, p, **kw))
+    for direction in passes:
+        prev: ShiftParams | None = None
+        for severity in sorted(severities, reverse=direction == "down"):
+            t0 = time.time()
+            starts = [p for p in (prev, best.get(severity, (None,))[0]) if p is not None]
+            params, score = tune_step(
+                images, cvd_type, severity, starts, pair_cap, naturalness_weight, maxfev
+            )
+            if severity in best and best[severity][1] >= score:
+                params, score = best[severity]
+            best[severity] = (params, score)
+            print(
+                f"[{direction}] {cvd_type} {severity:.1f}: alpha={params.alpha:.3f} "
+                f"w=({params.w[0]:.3f}, {params.w[1]:.3f}) score={score:.3f} "
+                f"[{time.time() - t0:.0f}s]",
+                flush=True,
+            )
+            prev = params
+    return [_step_record(images, cvd_type, s, *best[s], kw) for s in sorted(severities)]
 
 
 def main() -> None:
@@ -115,6 +132,13 @@ def main() -> None:
     ap.add_argument("--naturalness-weight", type=float, default=DEFAULT_NATURALNESS_WEIGHT)
     ap.add_argument("--maxfev", type=int, default=80, help="objective evaluations per step")
     ap.add_argument("--workers", type=int, default=min(3, os.cpu_count() or 1))
+    ap.add_argument(
+        "--passes", nargs="+", default=["down", "up"], choices=["down", "up"],
+        help="sweep directions over the severities, in order",
+    )  # fmt: skip
+    ap.add_argument(
+        "--init-from", type=Path, help="existing personalized.json to use as start points"
+    )
     args = ap.parse_args()
     if any(not 0.0 < s <= 1.0 for s in args.severities):
         ap.error("severities must be in (0, 1]")
@@ -123,15 +147,21 @@ def main() -> None:
     n_pairs = sum(len(im.pairs) for im in images)
     print(f"Loaded {len(images)} tune images, {n_pairs} pairs ({dropped} dropped when shrunk)")
 
-    job = (args.pair_cap, args.naturalness_weight, args.maxfev)
+    init: dict[str, dict[float, ShiftParams]] = {t: {} for t in args.types}
+    if args.init_from:
+        old = load_params(args.init_from)
+        for t in args.types:
+            init[t] = dict(zip(old.severities[t].tolist(), old.params[t], strict=True))
+    job = (args.pair_cap, args.naturalness_weight, args.maxfev, tuple(args.passes))
     if args.workers > 1 and len(args.types) > 1:
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             futures = {
-                t: pool.submit(tune_type, images, t, args.severities, *job) for t in args.types
+                t: pool.submit(tune_type, images, t, args.severities, *job, init[t])
+                for t in args.types
             }
             table = {t: f.result() for t, f in futures.items()}
     else:
-        table = {t: tune_type(images, t, args.severities, *job) for t in args.types}
+        table = {t: tune_type(images, t, args.severities, *job, init[t]) for t in args.types}
 
     # Keep previously tuned types that were not re-run, so partial runs don't lose data.
     if args.out.exists() and set(args.types) != set(CVD_TYPES):

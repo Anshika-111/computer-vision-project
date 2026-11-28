@@ -41,6 +41,9 @@ neural = [
 [tool.setuptools.packages.find]
 include = ["chromafix*", "server*"]
 
+[tool.setuptools.package-data]
+"chromafix.recolor" = ["params/*.json"]  # tuned personalized daltonization parameters
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]   # lets tests import scripts.* without installing them

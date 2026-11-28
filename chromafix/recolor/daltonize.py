@@ -16,16 +16,29 @@ The intermediate simulation is deliberately NOT clipped. Clipping there would ma
 method non-linear and the matrix path would no longer equal the per-pixel path. Only
 the final output is clipped to [0, 1].
 
+Personalized daltonization (Phase 2) keeps the same form but simulates at the viewer's own
+severity and uses an error-shift matrix tuned per type and severity on the tune split
+(see chromafix.recolor.personalized).
+
 Reference: O. Fidaner, P. Lin, N. Ozguven. Analysis of color blindness. Psych 221
 project report, Stanford University, 2005.
 """
 
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+
 import numpy as np
 
 from chromafix.constants import CVD_TYPES
 from chromafix.profile import CVDProfile
+from chromafix.recolor.personalized import (
+    DEFAULT_PARAMS_PATH,
+    ParamTable,
+    load_params,
+    shift_matrix,
+)
 from chromafix.simulate import simulation_matrix
 
 # Methods that have a 3x3 matrix form. "neural" is image-only (see chromafix.recolor).
@@ -91,6 +104,50 @@ def daltonization_matrix(cvd_type: str, severity: float, shift: np.ndarray) -> n
     return eye + shift @ (eye - s)
 
 
+# Where recolor_matrix(..., "personalized") reads its parameters. Tests point this elsewhere.
+PERSONALIZED_PARAMS_PATH: Path = DEFAULT_PARAMS_PATH
+
+
+@lru_cache(maxsize=4)
+def _cached_params(path: Path, mtime: float) -> ParamTable:
+    return load_params(path)
+
+
+def personalized_table() -> ParamTable:
+    """Tuned parameter table, re-read whenever personalized.json changes on disk.
+
+    Raises:
+        NotImplementedError: personalized.json does not exist yet (tuning not run).
+    """
+    path = Path(PERSONALIZED_PARAMS_PATH)
+    try:
+        mtime = path.stat().st_mtime
+    except FileNotFoundError:
+        raise NotImplementedError(
+            f"Personalized daltonization is not tuned yet: {path} is missing. "
+            "Run python -m scripts.tune_personalized."
+        ) from None
+    return _cached_params(path, mtime)
+
+
+def personalized_matrix(cvd_type: str, severity: float, table: ParamTable) -> np.ndarray:
+    """Personalized daltonization matrix for one type and severity.
+
+    Args:
+        cvd_type: "protan", "deutan", or "tritan".
+        severity: The viewer's severity, 0.0-1.0. Simulation uses this severity.
+        table: Tuned parameters.
+
+    Returns:
+        (3, 3) float64 matrix acting on linear RGB column vectors. Identity at severity 0.
+    """
+    if severity <= 0.0:
+        return np.eye(3)
+    return daltonization_matrix(
+        cvd_type, severity, shift_matrix(cvd_type, table.at(cvd_type, severity))
+    )
+
+
 def recolor_matrix(profile: CVDProfile, method: str) -> np.ndarray:
     """3x3 recoloring matrix for a profile and method.
 
@@ -98,7 +155,8 @@ def recolor_matrix(profile: CVDProfile, method: str) -> np.ndarray:
         profile: The viewer's CVD profile.
         method: "none", "fixed", or "personalized".
             "none" gives the identity. "fixed" is Fidaner daltonization at severity 1.0
-            of profile.type. "personalized" uses tuned parameters (Phase 2).
+            of profile.type. "personalized" simulates at profile.severity and uses the
+            error-shift parameters tuned for profile.type at that severity.
             A "normal" profile gives the identity for every method.
 
     Returns:
@@ -107,7 +165,7 @@ def recolor_matrix(profile: CVDProfile, method: str) -> np.ndarray:
 
     Raises:
         ValueError: Unknown method, or "neural" (which has no matrix form).
-        NotImplementedError: "personalized" before its Phase 2 parameters exist.
+        NotImplementedError: "personalized" before personalized.json has been written.
     """
     if method == "neural":
         raise ValueError("'neural' has no matrix form; use chromafix.recolor.recolor() instead")
@@ -117,10 +175,7 @@ def recolor_matrix(profile: CVDProfile, method: str) -> np.ndarray:
         return np.eye(3)
     if method == "fixed":
         return daltonization_matrix(profile.type, FIXED_SEVERITY, error_shift_matrix(profile.type))
-    raise NotImplementedError(
-        "Personalized daltonization is not tuned yet (Phase 2, "
-        "chromafix/recolor/params/personalized.json)."
-    )
+    return personalized_matrix(profile.type, profile.severity, personalized_table())
 
 
 def daltonize(img: np.ndarray, profile: CVDProfile, method: str = "fixed") -> np.ndarray:

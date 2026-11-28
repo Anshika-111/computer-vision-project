@@ -1,5 +1,7 @@
 """Tests for chromafix.recolor (fixed daltonization and the dispatcher). Author: Anshika."""
 
+import importlib
+
 import numpy as np
 import pytest
 
@@ -9,6 +11,9 @@ from chromafix.profile import CVDProfile
 from chromafix.recolor import NeuralModelUnavailable, daltonize, recolor, recolor_matrix
 from chromafix.recolor.daltonize import error_shift_matrix
 from chromafix.simulate import confusion_direction, simulate, simulation_matrix
+
+# chromafix.recolor re-exports the daltonize() function, which shadows the module name.
+dz = importlib.import_module("chromafix.recolor.daltonize")
 
 RNG = np.random.default_rng(4391)
 IMG = RNG.uniform(size=(16, 20, 3)).astype(np.float32)
@@ -91,7 +96,9 @@ def test_none_method_is_identity_for_cvd_profiles():
         assert np.array_equal(recolor_matrix(CVDProfile(t, 0.8), "none"), np.eye(3))
 
 
-def test_personalized_not_ready_yet():
+def test_personalized_not_ready_without_params(tmp_path, monkeypatch):
+    # Full personalized tests live in test_personalized.py.
+    monkeypatch.setattr(dz, "PERSONALIZED_PARAMS_PATH", tmp_path / "missing.json")
     with pytest.raises(NotImplementedError):
         recolor_matrix(CVDProfile("protan", 0.5), "personalized")
 

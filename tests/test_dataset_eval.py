@@ -201,10 +201,12 @@ def test_run_eval_grid_and_skips(tmp_path):
     manifest, pairs = make_dataset(tmp_path, {"charts_0001": [pair("charts_0001_p0")]})
     messages = []
     rows = evaluate(manifest, pairs, tmp_path, severities=(0.5, 1.0), log=messages.append)
-    # personalized (not tuned yet) and neural (no model) are skipped, not invented.
-    assert {r["method"] for r in rows} == {"none", "fixed"}
-    assert any("personalized" in m for m in messages) and any("neural" in m for m in messages)
-    assert len(rows) == 2 * 3 * 2 * 2  # images x types x severities x methods
+    # Methods that are not available (e.g. neural with no model file) are skipped, not invented.
+    present = {r["method"] for r in rows}
+    assert {"none", "fixed"} <= present
+    for m in {"personalized", "neural"} - present:
+        assert any(m in msg for msg in messages)
+    assert len(rows) == 2 * 3 * 2 * len(present)  # images x types x severities x methods
     assert all(r["image_id"] != "maps_0001" for r in rows)  # tune split is never evaluated
     for r in rows:
         assert list(r) == FIELDS

@@ -152,3 +152,9 @@ def test_pairs_below_jnd_uses_constant_by_default():
 def test_pairs_below_jnd_rejects_bad_input(bad):
     with pytest.raises(ValueError):
         pairs_below_jnd(bad)
+
+
+def test_naturalness_precomputed_lab_gives_same_result():
+    rng = np.random.default_rng(4391)
+    a, b = rng.random((8, 8, 3), dtype=np.float32), rng.random((8, 8, 3), dtype=np.float32)
+    assert naturalness(a, b, original_lab=linear_to_lab(a)) == naturalness(a, b)

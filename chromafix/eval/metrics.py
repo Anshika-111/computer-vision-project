@@ -55,12 +55,16 @@ def pair_distinguishability(
     return out
 
 
-def naturalness(original: np.ndarray, recolored: np.ndarray) -> float:
+def naturalness(
+    original: np.ndarray, recolored: np.ndarray, *, original_lab: np.ndarray | None = None
+) -> float:
     """Mean per-pixel CIEDE2000 between two images, seen with normal vision.
 
     Args:
         original: Linear RGB, shape (H, W, 3), values in [0, 1].
         recolored: Linear RGB, same shape.
+        original_lab: Optional precomputed ``linear_to_lab(original)``, to save time when one
+            original is compared with many recolorings. Does not change the result.
 
     Returns:
         Mean CIEDE2000 over all pixels. 0.0 for identical images; lower is better.
@@ -72,7 +76,8 @@ def naturalness(original: np.ndarray, recolored: np.ndarray) -> float:
     recolored = _check_image(recolored, "recolored")
     if original.shape != recolored.shape:
         raise ValueError(f"Shapes differ: {original.shape} vs {recolored.shape}")
-    return float(np.mean(delta_e00(linear_to_lab(original), linear_to_lab(recolored))))
+    lab = linear_to_lab(original) if original_lab is None else original_lab
+    return float(np.mean(delta_e00(lab, linear_to_lab(recolored))))
 
 
 def pairs_below_jnd(distances: np.ndarray, threshold: float = JND_DE00) -> float:

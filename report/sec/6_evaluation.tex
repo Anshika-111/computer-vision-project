@@ -115,15 +115,40 @@ stays separable, the filter can push some series toward each other.
 
 \ifdefined\ResPairPersonalizedDeutan
 \paragraph{Personalized recoloring.}
-With parameters tuned per type and severity on the tune split, personalized daltonization
-reaches \ResPairPersonalizedDeutan{} (deutan) and \ResPairPersonalizedProtan{} (protan)
-mean pair $\Delta E_{00}$, against \ResPairFixedDeutan{} and \ResPairFixedProtan{} for the
-fixed filter, at a naturalness cost of \ResNatPersonalizedDeutan{} (deutan).
-\TODO{Aliza: interpret once personalized results are in.}
+The personalized method tunes the daltonization weights for each CVD type and severity on the
+tune split, maximizing pair distinguishability capped at 20~$\Delta E_{00}$ minus a naturalness
+penalty (\cref{sec:recoloring}). On the test split it changes images far less than the fixed
+filter: naturalness \ResNatPersonalizedProtan, \ResNatPersonalizedDeutan, and
+\ResNatPersonalizedTritan~$\Delta E_{00}$ for protan, deutan, and tritan, against
+\ResNatFixedProtan, \ResNatFixedDeutan, and \ResNatFixedTritan{} (\cref{fig:naturalness}).
+Its mean distinguishability gains are smaller (\ResPairPersonalizedProtan{} vs.\
+\ResPairFixedProtan{} for protan, \ResPairPersonalizedDeutan{} vs.\ \ResPairFixedDeutan{} for
+deutan; \cref{tab:recolor}), but for protan they are more consistent: personalized recoloring
+improves \ResImprovedPersonalizedProtan{} images ($p_\mathrm{Holm}\ResPPersonalizedProtan$),
+whereas the fixed filter's protan gain is not significant. The deutan gain is not significant
+($p_\mathrm{Holm}\ResPPersonalizedDeutan$). For tritan, personalized recoloring leaves
+distinguishability unchanged (median \ResMedPersonalizedTritan, $p_\mathrm{Holm}
+\ResPPersonalizedTritan$) instead of reducing it as the fixed filter does. The cap in the tuning
+objective likely explains the smaller mean gain: pairs already more than 20~$\Delta E_{00}$
+apart earn nothing for further separation, so the method concentrates on pairs that are close
+and otherwise stays near the original, while the mean in \cref{tab:recolor} is dominated by
+pairs far above the cap. By category (\cref{tab:category}), personalized recoloring is the best
+method on maps (\ResCatPersonalizedMaps), food (\ResCatPersonalizedFood), and coded items
+(\ResCatPersonalizedCodedItems), and the fixed filter is best on natural scenes and traffic.
+In short, the fixed filter buys more separation at a large naturalness cost, and personalized
+recoloring buys less separation at a small one, without the fixed filter's tritan failure.
+\fi
+
+\ifdefined\ResPairNeuralDeutan
+\paragraph{Neural recoloring.}
+The neural model reaches \ResPairNeuralProtan, \ResPairNeuralDeutan, and \ResPairNeuralTritan{}
+mean pair $\Delta E_{00}$ (protan, deutan, tritan) at a naturalness cost of
+\ResNatNeuralProtan, \ResNatNeuralDeutan, and \ResNatNeuralTritan.
+\TODO{Aliza: interpret against fixed and personalized.}
 \else
-\paragraph{Personalized and neural recoloring.}
-\TODO{Personalized and neural results appear here automatically: re-run run\_eval and
-report\_assets once each method is available.}
+\paragraph{Neural recoloring.}
+\TODO{The neural model is not evaluated yet: put the trained checkpoint at
+models/neural\_recolor.pt, re-run run\_eval with --methods neural, and rebuild.}
 \fi
 
 \paragraph{Limitations.}

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+from chromafix.color import linear_to_lab
 from chromafix.constants import CVD_TYPES, EVAL_SEVERITIES, METHODS
 from chromafix.eval.dataset import load_split, read_manifest, split_ids
 from chromafix.eval.metrics import naturalness, pair_distinguishability, pairs_below_jnd
@@ -79,6 +80,7 @@ def evaluate(
     items = load_split("test", manifest, pairs, root, annotated_only=annotated_only, image_ids=ids)
     for item in items:
         natural_cache: dict[bytes, float] = {}
+        original_lab = linear_to_lab(item.img)  # reused for every recoloring of this image
         for cvd_type in cvd_types:
             for severity in severities:
                 profile = CVDProfile(type=cvd_type, severity=float(severity))
@@ -95,7 +97,7 @@ def evaluate(
                         raise ValueError(f"{method} returned an invalid image for {item.image_id}")
                     key = hashlib.blake2b(np.ascontiguousarray(out).tobytes()).digest()
                     if key not in natural_cache:
-                        natural_cache[key] = naturalness(item.img, out)
+                        natural_cache[key] = naturalness(item.img, out, original_lab=original_lab)
                     row = dict(
                         image_id=item.image_id,
                         category=item.category,

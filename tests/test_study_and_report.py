@@ -201,3 +201,19 @@ def test_report_assets_without_metrics_rows(tmp_path):
                    tmp_path / "report")  # fmt: skip
     assert macros["NumMethodsEvaluated"] == 0
     assert not (tmp_path / "report/tables/recolor_by_type.tex").exists()
+
+
+def test_screening_summary(tmp_path):
+    from scripts.report_assets import screening_summary
+
+    path = tmp_path / "screening_eval.csv"
+    rows = ["lapse_rate,true_type,true_severity,est_type,est_severity,confidence,repeat"]
+    rows += ["0.0,normal,0.0,normal,0.0,1.0,0"]
+    rows += ["0.0,deutan,0.2,normal,0.0,1.0,0"]  # below the designed range: not counted
+    rows += ["0.0,deutan,0.5,deutan,0.6,1.0,0", "0.0,deutan,1.0,protan,1.0,0.7,0"]
+    rows += ["0.0,protan,0.5,protan,0.5,1.0,0", "0.0,tritan,0.8,tritan,0.8,1.0,0"]
+    path.write_text("\n".join(rows) + "\n")
+    tex, macros = screening_summary(path)
+    assert macros["ScrSessions"] == 6
+    assert macros["ScrAccDeutanNoLapse"] == "50" and macros["ScrMaeDeutanNoLapse"] == "0.10"
+    assert macros["ScrAccNormalNoLapse"] == "100" and "Tritan & $\\geq$0.7 & 100" in tex

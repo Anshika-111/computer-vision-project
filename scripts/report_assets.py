@@ -10,6 +10,8 @@ writes, under results/report/:
   figures/distinguishability_vs_severity.pdf
   figures/naturalness.pdf
   figures/example.jpg          qualitative example (only if data/images is on this machine)
+  figures/methods.jpg          simulated view under none / fixed / personalized recoloring
+  tables/screening.tex         screening simulated-observer results (results/screening_eval.csv)
   numbers.tex                  \\newcommand macros the report text uses for every figure quoted
 
 Everything is derived from the CSVs, so re-running after new methods land updates the paper.
@@ -316,8 +318,10 @@ def _mpl():
 def severity_figure(rows: list[dict], methods: list[str], out: Path) -> None:
     """Small multiples: mean pair ΔE00 vs severity, one panel per CVD type, one line per method."""
     plt = _mpl()
-    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.0), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.2), sharey=True)
+    ends = []
     for ax, t in zip(axes, CVD_TYPES, strict=True):
+        panel = []
         for m in methods:
             color, marker, label = METHOD_STYLE[m]
             ys = [
@@ -326,15 +330,27 @@ def severity_figure(rows: list[dict], methods: list[str], out: Path) -> None:
             ]
             ax.plot(EVAL_SEVERITIES, ys, color=color, lw=2, marker=marker, ms=4.5,
                     markeredgecolor="white", markeredgewidth=0.8, label=label)  # fmt: skip
-            ax.annotate(label, (EVAL_SEVERITIES[-1], ys[-1]), xytext=(4, 0),
-                        textcoords="offset points", va="center", fontsize=6.5)  # fmt: skip
-        ax.set_title(TYPE_LABEL[t])
+            panel.append((ys[-1], label))
+        ends.append((ax, panel))
+        ax.set_title(TYPE_LABEL[t], pad=2)
         ax.set_xticks(EVAL_SEVERITIES)
-        ax.set_xlim(0.2, 1.22)
+        ax.set_xlim(0.2, 1.32)
         ax.set_xlabel("Severity")
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel(r"Mean pair $\Delta E_{00}$ (after simulation)")
-    axes[0].legend(loc="lower left", frameon=False)
+    # End-of-line labels, nudged apart so lines that finish close together stay readable.
+    lo, hi = axes[0].get_ylim()
+    gap = 0.075 * (hi - lo)
+    for ax, panel in ends:
+        placed: list[float] = []
+        for y, label in sorted(panel):
+            y_text = max(y, placed[-1] + gap) if placed else y
+            placed.append(y_text)
+            ax.annotate(label, (EVAL_SEVERITIES[-1], y), xytext=(1.04, y_text),
+                        textcoords="data", va="center", fontsize=6.5)  # fmt: skip
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(methods), frameon=False,
+               bbox_to_anchor=(0.5, 1.06))  # fmt: skip
     fig.tight_layout(w_pad=1.0)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, bbox_inches="tight")
@@ -410,6 +426,98 @@ def example_figure(manifest: Path, root: Path, image_id: str, cvd_type: str, sev
     return True
 
 
+# --- screening (Avneet's simulated-observer evaluation) -----------------------------------
+
+LAPSE_NAME = {0.0: "NoLapse", 0.05: "LapseFive", 0.1: "LapseTen"}
+# Severities the plate levels are designed to detect (PLATE_DESIGN_SEVERITY's lowest level).
+DETECTABLE = {"protan": 0.4, "deutan": 0.4, "tritan": 0.7}
+
+
+def screening_summary(path: Path) -> tuple[str, dict]:
+    """Table + macros from results/screening_eval.csv (scripts/eval_screening.py).
+
+    Type accuracy counts observers in each type's detectable range; severity MAE is over
+    sessions whose type was estimated correctly. Same definitions as eval_screening's printout.
+    """
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    lapses = sorted({float(r["lapse_rate"]) for r in rows})
+    macros = {"ScrSessions": len(rows)}
+    head = " & ".join(f"{100 * x:.0f}\\%" for x in lapses)
+    lines = [
+        r"\begin{tabular}{@{}ll" + "c" * len(lapses) + r"@{}}",
+        r"\toprule",
+        f" & & \\multicolumn{{{len(lapses)}}}{{c}}{{Type accuracy (\\%), lapse rate}} \\\\",
+        rf"\cmidrule(l){{3-{2 + len(lapses)}}}",
+        f"True type & Severity & {head} \\\\",
+        r"\midrule",
+    ]
+    for t in ("normal",) + CVD_TYPES:
+        accs = []
+        for lapse in lapses:
+            sel = [r for r in rows if float(r["lapse_rate"]) == lapse and r["true_type"] == t]
+            if t != "normal":
+                sel = [r for r in sel if float(r["true_severity"]) >= DETECTABLE[t] - 1e-9]
+            ok = [r for r in sel if r["est_type"] == t]
+            acc = len(ok) / len(sel) if sel else float("nan")
+            accs.append(acc)
+            key = LAPSE_NAME.get(lapse, f"Lapse{int(round(100 * lapse))}")
+            macros[f"ScrAcc{t.title()}{key}"] = f"{100 * acc:.0f}"
+            if t != "normal" and ok:
+                mae = np.mean(
+                    [abs(float(r["est_severity"]) - float(r["true_severity"])) for r in ok]
+                )
+                macros[f"ScrMae{t.title()}{key}"] = f"{mae:.2f}"
+        rng_txt = "--" if t == "normal" else f"$\\geq${DETECTABLE[t]:.1f}"
+        cells = " & ".join(f"{100 * a:.0f}" for a in accs)
+        lines.append(f"{t.title()} & {rng_txt} & {cells} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines) + "\n", macros
+
+
+def method_figure(manifest: Path, root: Path, image_id: str, cvd_type: str, severity: float,
+                  out: Path, width: int = 360) -> bool:  # fmt: skip
+    """Original, then the simulated view with no, fixed, and personalized recoloring.
+
+    Returns False if the image is not on this machine or personalized is unavailable.
+    """
+    from PIL import Image
+
+    from chromafix.color import linear_to_srgb, load_image, to_uint8
+    from chromafix.profile import CVDProfile
+    from chromafix.recolor import recolor
+    from chromafix.simulate import simulate
+
+    with manifest.open(newline="", encoding="utf-8") as f:
+        row = {r["image_id"]: r for r in csv.DictReader(f)}[image_id]
+    path = root / row["file"]
+    if not path.exists():
+        return False
+    img = load_image(path)
+    profile = CVDProfile(type=cvd_type, severity=severity)
+    try:
+        panels = [img] + [
+            simulate(recolor(img, profile, m), cvd_type, severity)
+            for m in ("none", "fixed", "personalized")
+        ]
+    except NotImplementedError:
+        return False
+    tiles = []
+    for p in panels:
+        t = Image.fromarray(to_uint8(linear_to_srgb(p)))
+        t.thumbnail((width, width))
+        tiles.append(t)
+    gap = 8
+    sheet = Image.new("RGB", (sum(t.width for t in tiles) + gap * 3, tiles[0].height), "white")
+    x = 0
+    for t in tiles:
+        sheet.paste(t, (x, 0))
+        x += t.width + gap
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, quality=90)
+    return True
+
+
 # --- driver ---------------------------------------------------------------------------------
 
 
@@ -419,9 +527,17 @@ def write_macros(macros: dict, path: Path) -> None:
 
 
 EXAMPLE = ("natural_0001", "deutan", 1.0)  # a team photo, so there is no license question
+METHOD_EXAMPLE = ("natural_0001", "deutan", 0.7)  # personalized differs most from fixed here
 
 
-def build(manifest: Path, pairs: Path, metrics: Path, out: Path, root: Path | None = None) -> dict:
+def build(
+    manifest: Path,
+    pairs: Path,
+    metrics: Path,
+    out: Path,
+    root: Path | None = None,
+    screening: Path | None = None,
+) -> dict:
     """Write every table, figure, and macro file. Returns the macro dict."""
     tables, figures = out / "tables", out / "figures"
     tables.mkdir(parents=True, exist_ok=True)
@@ -464,6 +580,13 @@ def build(manifest: Path, pairs: Path, metrics: Path, out: Path, root: Path | No
             image_id, t, sev = EXAMPLE
             if example_figure(manifest, root, image_id, t, sev, figures / "example.jpg"):
                 macros["ExampleImage"] = image_id.replace("_", r"\_")
+            image_id, t, sev = METHOD_EXAMPLE
+            if method_figure(manifest, root, image_id, t, sev, figures / "methods.jpg"):
+                macros["MethodExampleSeverity"] = f"{sev:.1f}"
+    if screening is not None and screening.exists():
+        tex, m = screening_summary(screening)
+        (tables / "screening.tex").write_text(tex, "utf-8")
+        macros.update(m)
     write_macros(macros, out / "numbers.tex")
     return macros
 
@@ -475,8 +598,9 @@ def main() -> None:
     ap.add_argument("--metrics", type=Path, default=Path("results/recolor_metrics.csv"))
     ap.add_argument("--out", type=Path, default=Path("results/report"))
     ap.add_argument("--root", type=Path, default=Path("."), help="repo root holding data/images")
+    ap.add_argument("--screening", type=Path, default=Path("results/screening_eval.csv"))
     args = ap.parse_args()
-    macros = build(args.manifest, args.pairs, args.metrics, args.out, args.root)
+    macros = build(args.manifest, args.pairs, args.metrics, args.out, args.root, args.screening)
     print(f"Wrote tables, figures and {len(macros)} macros to {args.out}")
 
 

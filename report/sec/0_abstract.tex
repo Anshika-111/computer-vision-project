@@ -1,8 +1,18 @@
-% Owner: whole team (draft last, once results are final).
+% Owner: whole team.
 \begin{abstract}
-\TODO{Team: 150--200 words. Problem (CVD affects about 8\% of men~\cite{birch2012}); what
-ChromaFix does (screening, Machado simulation~\cite{machado2009}, fixed and personalized
-daltonization~\cite{fidaner2005}, optional neural recoloring); how it was evaluated
-(\NumImages-image dataset, CIEDE2000 metrics, mini-game study with \StudyParticipants{}
-participants); and the headline result from \cref{sec:evaluation}.}
+About one in twelve men has a red--green color vision deficiency (CVD)~\cite{birch2012}, so
+charts, maps, signals, and ripe fruit that rely on color can be hard or impossible to read.
+We present ChromaFix, a web application that screens a user with generated dot plates,
+estimates their CVD type and severity, simulates their vision with the model of Machado
+\etal~\cite{machado2009}, and recolors images and live video for them. Recoloring uses
+daltonization~\cite{fidaner2005} in a fixed form and in a personalized form whose parameters are
+tuned per CVD type and severity. We evaluate on a dataset of \NumImages{} images in six
+categories with \NumPairsTest{} annotated test region pairs, measuring with CIEDE2000 how
+distinguishable each pair remains after simulation and how much recoloring changes the image.
+Fixed daltonization separates red--green pairs most but changes images by
+\ResNatFixedDeutan--\ResNatFixedProtan~$\Delta E_{00}$ per pixel and hurts tritan images.
+Personalized daltonization changes images much less (\ResNatPersonalizedProtan--\ResNatPersonalizedTritan~$\Delta E_{00}$), improves protan images more
+consistently (\ResImprovedPersonalizedProtan{} improved), and leaves tritan images intact. A
+mini-game study with simulated participants shows no significant difference in accuracy or
+response time between conditions.
 \end{abstract}

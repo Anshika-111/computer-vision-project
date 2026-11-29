@@ -179,17 +179,30 @@ the logs.
   \centering
   \footnotesize
   \input{../results/report/tables/study}
-  \caption{Mini-game results per condition (mean $\pm$ SD across participants; median of
+  \caption{\ifnum\StudyDataIsSimulated=1 \textbf{Simulated} mini-game results (synthetic
+  participants, not measured)\else Mini-game results\fi{} per condition (mean $\pm$ SD across participants; median of
   per-participant median response times on correct trials).}
   \label{tab:study}
 \end{table}
 
 \ifnum\StudyParticipants>0
+\ifnum\StudyDataIsSimulated=1
+\paragraph{Simulated study data.}
+The logs analysed here are \emph{simulated}: \StudyParticipants{} synthetic participants
+(\StudyCvdParticipants{} with a CVD profile in the screening table) and \StudyTrials{} trials,
+generated to rehearse the analysis. No human participants are involved. \Cref{tab:study}
+therefore demonstrates the analysis pipeline and must not be read as evidence about how
+recoloring affects people. On these data no condition differs from another in accuracy or
+response time after Holm correction (smallest $p_\mathrm{Holm}=\StudyMinPHolm$), for all
+participants or for the CVD subgroup. A study with real participants is needed to test whether
+the gains measured in \cref{sec:evaluation} translate into faster or more accurate answers.
+\else
 \Cref{tab:study} summarizes \StudyTrials{} trials from \StudyParticipants{} participants.
 \StudySimulatedParticipants{} of them played with a simulated CVD profile and
 \StudyCvdParticipants{} were found to have a CVD by screening\ifnum\StudyCvdParticipants=0{},
 so no result here describes observers with CVD\fi.
 \TODO{Aliza: interpret the comparisons in results/study\_comparisons.csv.}
+\fi
 \else
 \TODO{Study sessions have not been run yet; \cref{tab:study} fills in automatically from the
 logs in results/study/ when \texttt{scripts/analyze\_study.py} is re-run.}

@@ -316,8 +316,10 @@ def _mpl():
 def severity_figure(rows: list[dict], methods: list[str], out: Path) -> None:
     """Small multiples: mean pair ΔE00 vs severity, one panel per CVD type, one line per method."""
     plt = _mpl()
-    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.0), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.2), sharey=True)
+    ends = []
     for ax, t in zip(axes, CVD_TYPES, strict=True):
+        panel = []
         for m in methods:
             color, marker, label = METHOD_STYLE[m]
             ys = [
@@ -326,15 +328,27 @@ def severity_figure(rows: list[dict], methods: list[str], out: Path) -> None:
             ]
             ax.plot(EVAL_SEVERITIES, ys, color=color, lw=2, marker=marker, ms=4.5,
                     markeredgecolor="white", markeredgewidth=0.8, label=label)  # fmt: skip
-            ax.annotate(label, (EVAL_SEVERITIES[-1], ys[-1]), xytext=(4, 0),
-                        textcoords="offset points", va="center", fontsize=6.5)  # fmt: skip
-        ax.set_title(TYPE_LABEL[t])
+            panel.append((ys[-1], label))
+        ends.append((ax, panel))
+        ax.set_title(TYPE_LABEL[t], pad=2)
         ax.set_xticks(EVAL_SEVERITIES)
-        ax.set_xlim(0.2, 1.22)
+        ax.set_xlim(0.2, 1.32)
         ax.set_xlabel("Severity")
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel(r"Mean pair $\Delta E_{00}$ (after simulation)")
-    axes[0].legend(loc="lower left", frameon=False)
+    # End-of-line labels, nudged apart so lines that finish close together stay readable.
+    lo, hi = axes[0].get_ylim()
+    gap = 0.075 * (hi - lo)
+    for ax, panel in ends:
+        placed: list[float] = []
+        for y, label in sorted(panel):
+            y_text = max(y, placed[-1] + gap) if placed else y
+            placed.append(y_text)
+            ax.annotate(label, (EVAL_SEVERITIES[-1], y), xytext=(1.04, y_text),
+                        textcoords="data", va="center", fontsize=6.5)  # fmt: skip
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(methods), frameon=False,
+               bbox_to_anchor=(0.5, 1.06))  # fmt: skip
     fig.tight_layout(w_pad=1.0)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, bbox_inches="tight")

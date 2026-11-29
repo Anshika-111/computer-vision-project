@@ -1,7 +1,75 @@
 % Owner: Anshika (fixed + personalized daltonization, neural recoloring).
 \section{Recoloring}
 \label{sec:recoloring}
-\TODO{Anshika: Fidaner daltonization~\cite{fidaner2005} as the fixed method; how personalized
-parameters are tuned per type and severity on the tune split with the metrics of
-\cref{sec:evaluation}; the neural extension if it ships; the original / simulated / recolored
-figure.}
+
+\paragraph{Fixed daltonization.}
+Our baseline is the daltonization of Fidaner \etal~\cite{fidaner2005}. It simulates what a
+viewer with CVD sees, takes the error (the color information they miss), redistributes that error
+into channels they can still perceive, and adds it back:
+\begin{equation}
+  \mathbf{y} = \mathbf{x} + E(\mathbf{x} - S\mathbf{x}) = \big(I + E(I - S)\big)\mathbf{x},
+\end{equation}
+where $S$ is the simulation matrix of \cref{sec:simulation} and $E$ is an error-shift matrix. For
+protan and deutan, $E$ adds the green and blue errors back to their own channels and redistributes
+0.7 of the red error to each of them, leaving red unchanged; Fidaner \etal\ define only red--green
+correction, so for tritan we use the mirrored form, which leaves blue unchanged and
+redistributes 0.7 of the blue error to red and green. The fixed method always uses the full-severity $S$,
+whatever the user's severity. Because every step is linear and the intermediate simulation is not
+clipped, the whole method is a single $3\times3$ matrix, applied per pixel and clipped to $[0,1]$
+once at the end; the same matrix drives the live WebGL mode.
+
+\paragraph{Personalized daltonization.}
+The personalized method keeps this form with two changes. First, $S$ is simulated at the viewer's
+own severity from screening. Second, $E$ is parameterized per type and severity by a strength
+$\alpha$ and two redistribution weights $(w_1, w_2)$; for protan and deutan
+$E=\alpha\,[\begin{smallmatrix}0&0&0\\w_1&1&0\\w_2&0&1\end{smallmatrix}]$, and for tritan the
+mirrored form. With $\alpha=1$ and $w=(0.7,0.7)$ at severity 1 it is exactly the fixed method. We
+tune $(\alpha, w_1, w_2)$ for each type at severities $0.1,\dots,1$ on the tune split only
+(\cref{sec:data}), maximizing
+\begin{equation}
+  J = \operatorname{mean}_{\text{pairs}} \min(D, 20) \;-\; 0.1\,N,
+\end{equation}
+with $D$ the pair distinguishability and $N$ the naturalness of \cref{sec:evaluation}, computed
+with the same metric code that evaluates the test split. The cap of 20~$\Delta E_{00}$ stops pairs
+that are already easy to tell apart from dominating, so the optimizer works on the confusable
+ones. The naturalness weight was chosen on the tune split: with 0.5 the penalty outweighed every
+gain and tuning returned the identity even at full severity. Images are downscaled to 256~px for
+tuning, and each step runs a bounded Powell search from several starting points, including the
+fixed-method parameters and the neighbouring severity's result, so the tuned score is never below
+the fixed method's. Between grid severities the parameters are interpolated linearly, and below
+0.1 they fade to the identity.
+
+The tuned parameters differ clearly by type. For deutan, correction stays almost off up to
+severity 0.5 ($\alpha\approx0.02$) and switches on from 0.6, reaching $\alpha\approx1.0$ at full
+severity with weights near $(0.42, 0.54)$. For protan it stays light at every severity
+($\alpha<0.2$). For tritan the optimizer chose negative redistribution weights from severity
+0.3 upward, subtracting the blue error from red and green instead of adding it. \Cref{fig:methods}
+shows the effect at deutan severity \MethodExampleSeverity: both methods make the red flowers
+separable from the foliage under simulation, and the personalized result stays closer to the
+original colors. Quantitative results are in \cref{sec:evaluation}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{methods.jpg}
+  \caption{A team photograph seen with deutan severity \MethodExampleSeverity. Left to right:
+  original; simulated view without recoloring; with fixed daltonization; with personalized
+  daltonization.}
+  \label{fig:methods}
+\end{figure*}
+
+\paragraph{Neural recoloring.}
+As an extension we train a profile-conditioned network. It is a small per-pixel MLP, implemented
+with $1\times1$ convolutions (three hidden layers of width 64 with SiLU activations), whose input is
+the pixel's linear RGB value together with the viewer's profile (one-hot type and severity). It
+predicts a bounded correction added to the input,
+$\mathbf{y} = \operatorname{clip}\big(\mathbf{x} + s\cdot\tanh(f(\mathbf{x}, \text{profile}))\cdot0.5\big)$,
+so severity 0 is exactly the identity and the correction grows with severity. Being per-pixel, it
+is a learned nonlinear daltonization that runs on a laptop CPU at any image size. No ground-truth
+recolorings exist, so training is unsupervised: for random pixel pairs $(i,j)$ the loss asks the
+difference a CVD viewer sees between the recolored pixels to match what a normal viewer sees
+between the originals, $\big|\Delta E(S\mathbf{y}_i,S\mathbf{y}_j)-\Delta E(\mathbf{x}_i,\mathbf{x}_j)\big|$,
+plus $0.25\times$ the mean change from the original. A Euclidean Lab distance stands in for CIEDE2000
+because it is differentiable; all reported numbers use CIEDE2000. The model is trained on
+unlabeled COCO photographs~\cite{lin2014coco} (128~px crops, random type, severity uniform in
+$[0.1,1]$), and the checkpoint is selected by its score on the tune split, never the test split.
+Its evaluation is reported in \cref{sec:evaluation}.

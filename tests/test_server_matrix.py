@@ -177,6 +177,8 @@ def test_methods_follow_availability(
     assert client.get("/api/methods").json() == expected
 
 
-def test_neural_probe_reports_missing_model() -> None:
-    # The neural model is not trained yet, so the probe must say unavailable, not crash.
+def test_neural_probe_reports_missing_model(tmp_path, monkeypatch) -> None:
+    # Point the checkpoint at a missing file so the result does not depend on whether this
+    # laptop has models/neural_recolor.pt. The probe must say unavailable, not crash.
+    monkeypatch.setenv("CHROMAFIX_NEURAL_MODEL", str(tmp_path / "missing.pt"))
     assert methods_route.neural_available() is False

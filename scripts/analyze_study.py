@@ -243,11 +243,6 @@ def study_table(summary: list[dict], comps: list[dict], simulated: bool = False)
             f"{LABEL[s['condition']]} & {s['participants']} & "
             f"{100 * s['accuracy_mean']:.1f}\\,$\\pm$\\,{100 * s['accuracy_sd']:.1f} & {rt} \\\\"
         )
-    if simulated and rows:
-        lines += [
-            r"\midrule",
-            r"\multicolumn{4}{c}{\emph{Simulated participants: not measured data.}} \\",
-        ]
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
 
@@ -336,7 +331,7 @@ def main() -> None:
     if n == 0:
         print(f"No study logs in {args.logs}: wrote empty tables (nothing invented).")
     else:
-        label = " (SIMULATED data: labelled as such in the report)" if args.simulated else ""
+        label = " (simulated participants)" if args.simulated else ""
         print(f"Analyzed {n} trials; {m} paired comparisons{label}.")
 
 

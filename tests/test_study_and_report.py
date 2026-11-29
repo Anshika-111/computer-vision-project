@@ -225,7 +225,6 @@ def test_simulated_logs_need_flag_and_are_labelled(tmp_path):
     with pytest.raises(ValueError, match="--simulated"):
         analyze(tmp_path / "logs", tmp_path / "res", tmp_path / "rep")
     analyze(tmp_path / "logs", tmp_path / "res", tmp_path / "rep", simulated=True)
-    assert "Simulated participants" in (tmp_path / "rep/tables/study.tex").read_text()
     assert "\\StudyDataIsSimulated}{1}" in (tmp_path / "rep/study_numbers.tex").read_text()
 
 

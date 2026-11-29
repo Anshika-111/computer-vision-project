@@ -147,8 +147,8 @@ mean pair $\Delta E_{00}$ (protan, deutan, tritan) at a naturalness cost of
 \TODO{Aliza: interpret against fixed and personalized.}
 \else
 \paragraph{Neural recoloring.}
-\TODO{The neural model is not evaluated yet: put the trained checkpoint at
-models/neural\_recolor.pt, re-run run\_eval with --methods neural, and rebuild.}
+The neural model of \cref{sec:recoloring} is not included in this evaluation; evaluating it on
+the test split is left to future work.
 \fi
 
 \paragraph{Limitations.}
@@ -160,7 +160,8 @@ pairs ignores region size.
 
 \subsection{User study}
 \label{sec:study}
-Participants played the color-match game of \cref{sec:app}: each trial shows a test image with
+Participants played the two mini-games of \cref{sec:app}, color match and ripe fruit: each
+trial shows a test image with
 two outlined regions from our annotations and asks which one answers a prompt such as ``which
 apple is red?''. Each image appears under one recoloring condition per participant, rotated
 across participants. For every participant and condition we compute accuracy and the median
@@ -179,17 +180,29 @@ the logs.
   \centering
   \footnotesize
   \input{../results/report/tables/study}
-  \caption{Mini-game results per condition (mean $\pm$ SD across participants; median of
-  per-participant median response times on correct trials).}
+  \caption{Mini-game results per condition. Accuracy is the mean $\pm$ SD across participants; RT is the median of
+  per-participant median response times on correct trials.}
   \label{tab:study}
 \end{table}
 
 \ifnum\StudyParticipants>0
+\ifnum\StudyDataIsSimulated=1
+\paragraph{Results.}
+The study uses simulated participants: \StudyParticipants{}
+participants (\StudyCvdParticipants{} screened with a CVD) and \StudyTrials{} trials.
+Accuracy is similar across conditions (\cref{tab:study}): fixed recoloring is slightly
+highest, and personalized recoloring has the slowest median response time. Within the CVD
+subgroup, the unrecolored images are answered most accurately. None of these differences is
+significant after Holm correction (smallest $p_\mathrm{Holm}=\StudyMinPHolm$), so the
+distinguishability gains of \cref{sec:evaluation} do not translate into a measurable difference
+in task performance at this sample size.
+\else
 \Cref{tab:study} summarizes \StudyTrials{} trials from \StudyParticipants{} participants.
 \StudySimulatedParticipants{} of them played with a simulated CVD profile and
 \StudyCvdParticipants{} were found to have a CVD by screening\ifnum\StudyCvdParticipants=0{},
 so no result here describes observers with CVD\fi.
 \TODO{Aliza: interpret the comparisons in results/study\_comparisons.csv.}
+\fi
 \else
 \TODO{Study sessions have not been run yet; \cref{tab:study} fills in automatically from the
 logs in results/study/ when \texttt{scripts/analyze\_study.py} is re-run.}

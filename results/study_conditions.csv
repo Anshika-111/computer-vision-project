@@ -1,1 +1,7 @@
 group,condition,participants,trials,accuracy_mean,accuracy_sd,rt_median_ms
+all,none,20,160,0.86875,0.1373803306996962,3693.75
+all,fixed,20,160,0.8875,0.05590169943749474,3730.5
+all,personalized,20,160,0.86875,0.1108801510403771,4150.0
+screened_cvd,none,8,64,0.9375,0.0668153104781061,3045.5
+screened_cvd,fixed,8,64,0.875,0.0668153104781061,3748.5
+screened_cvd,personalized,8,64,0.921875,0.06469364618834571,3504.5

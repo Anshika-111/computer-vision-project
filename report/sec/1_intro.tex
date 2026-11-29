@@ -1,5 +1,35 @@
 % Owner: whole team.
 \section{Introduction}
 \label{sec:intro}
-\TODO{Team: motivation, the gap ChromaFix fills, contributions as a short list, and related
-work (CVD simulation, daltonization, learned recoloring).}
+
+Color vision deficiency affects about 8\% of men and 0.4\% of women of Northern European
+descent, most of them with a red--green (protan or deutan) deficiency~\cite{birch2012}. Colors
+that look clearly different to most people can look nearly identical to them, which hides
+information that designers encode in color: the series of a chart, the regions of a map, the
+state of a traffic signal, or whether a fruit is ripe. Deficiencies also vary in severity, from
+mild anomalous trichromacy to dichromacy, so the same image can be readable for one viewer and
+unreadable for another.
+
+Two lines of work address this. CVD \emph{simulation} predicts what a viewer with a given
+deficiency sees; the model of Machado \etal~\cite{machado2009} does so for protan, deutan, and
+tritan deficiencies at any severity with one linear transform. \emph{Daltonization}~\cite{fidaner2005}
+builds on simulation to recolor an image: it computes the color information a viewer misses and
+moves it into channels they can still perceive. Common tools apply a single correction for full
+dichromacy to every user, without knowing who is looking or how severe their deficiency is, and
+are rarely evaluated on the content where color matters.
+
+ChromaFix connects these pieces in one application. A user first takes a short screening test
+that estimates their deficiency type and severity; that profile then drives simulation and
+recoloring of uploaded images and live webcam video. Our contributions are:
+\begin{itemize}
+  \item A screening test built from generated plates whose colors lie on each deficiency's
+  confusion lines, with a scorer that estimates type and severity (\cref{sec:simulation}).
+  \item A personalized daltonization whose parameters are tuned for each CVD type and severity
+  on held-out tuning images, alongside the fixed method and an optional neural recoloring model
+  (\cref{sec:recoloring}).
+  \item A web application with image and live modes and mini-games for user studies
+  (\cref{sec:app}).
+  \item A dataset of \NumImages{} images in six color-critical categories with annotated region
+  pairs, and an evaluation of recoloring with CIEDE2000 distinguishability and naturalness
+  metrics, paired statistical tests, and a mini-game study (\cref{sec:data,sec:evaluation}).
+\end{itemize}

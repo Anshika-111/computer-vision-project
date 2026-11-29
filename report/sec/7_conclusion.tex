@@ -1,4 +1,30 @@
 % Owner: whole team.
 \section{Conclusion}
 \label{sec:conclusion}
-\TODO{Team: summary of findings, limitations from each section, and future work.}
+
+ChromaFix screens a user's color vision, simulates it, and recolors images and video for them.
+On \NumTest{} test images, recoloring trades separation against change. The fixed daltonization
+filter gives the largest red--green gains (deutan pairs from \ResPairNoneDeutan{} to
+\ResPairFixedDeutan~$\Delta E_{00}$) but changes every image by \ResNatFixedDeutan--\ResNatFixedProtan~$\Delta E_{00}$
+per pixel and makes tritan images worse. Personalized daltonization, tuned per type and severity,
+changes images much less (\ResNatPersonalizedProtan--\ResNatPersonalizedTritan~$\Delta E_{00}$ per pixel), improves protan images more consistently than the fixed
+filter, and does no harm for tritan. Which is preferable depends on the viewer: a person with
+strong deficiency may accept larger color changes, while a person with mild deficiency is better
+served by the lighter personalized correction. The screening test identifies the type of
+simulated observers within its designed range in 86--100\% of sessions without lapses.
+
+\paragraph{Limitations.}
+Most of our evidence comes from simulation. Distinguishability is measured on simulated vision,
+the screening test is validated with observers that follow the same model as the plates, and the
+mini-game study uses simulated participants; none of these replaces testing with people who have
+CVD. The Machado tritan model changes colors only slightly at mild severity, so mild tritan
+deficiencies are neither detected by screening nor strongly corrected. Region pairs were chosen to
+be clearly different for normal vision, and many web images in the dataset have no open license,
+so they are used for evaluation only.
+
+\paragraph{Future work.}
+The most important next step is a study with participants who have CVD, screened against a
+clinical test, to measure whether recoloring helps them read real charts and maps. Other
+directions are evaluating the neural recoloring model, tuning the personalized method for content
+types where the fixed filter still wins (natural scenes and traffic), and letting users adjust
+correction strength in the live mode.

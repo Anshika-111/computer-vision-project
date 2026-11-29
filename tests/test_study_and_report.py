@@ -217,3 +217,19 @@ def test_screening_summary(tmp_path):
     assert macros["ScrSessions"] == 6
     assert macros["ScrAccDeutanNoLapse"] == "50" and macros["ScrMaeDeutanNoLapse"] == "0.10"
     assert macros["ScrAccNormalNoLapse"] == "100" and "Tritan & $\\geq$0.7 & 100" in tex
+
+
+def test_simulated_logs_need_flag_and_are_labelled(tmp_path):
+    t = {**trial("P01", "none", 0, True, 1000), "simulated": True}
+    write_logs(tmp_path / "logs", [t, {**trial("P01", "fixed", 1, True, 900), "simulated": True}])
+    with pytest.raises(ValueError, match="--simulated"):
+        analyze(tmp_path / "logs", tmp_path / "res", tmp_path / "rep")
+    analyze(tmp_path / "logs", tmp_path / "res", tmp_path / "rep", simulated=True)
+    assert "\\StudyDataIsSimulated}{1}" in (tmp_path / "rep/study_numbers.tex").read_text()
+
+
+def test_real_logs_are_not_labelled_simulated(tmp_path):
+    write_logs(tmp_path / "logs", synthetic_study())
+    analyze(tmp_path / "logs", tmp_path / "res", tmp_path / "rep")
+    assert "Simulated" not in (tmp_path / "rep/tables/study.tex").read_text()
+    assert "\\StudyDataIsSimulated}{0}" in (tmp_path / "rep/study_numbers.tex").read_text()

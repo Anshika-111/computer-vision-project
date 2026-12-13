@@ -1,99 +1,84 @@
 % Owner: Aliza (metrics, evaluation runs, study analysis). Numbers come from generated files.
-\section{Evaluation}
-\label{sec:evaluation}
-
-\subsection{Metrics}
-Let $S_{t,s}$ simulate CVD type $t\in\{\text{protan},\text{deutan},\text{tritan}\}$ at
-severity $s$~\cite{machado2009}, let $R$ be a recoloring method, and let $L(\cdot)$ map linear
-RGB to CIELAB. For an image $x$ and an annotated pair $(A,B)$ we measure
-
-\noindent\textbf{Pair distinguishability} (higher is better), the difference a CVD viewer sees
-between the two regions after recoloring:
+\subsection{Metrics and protocol}
+\label{sec:metrics}
+Let $S_{t,s}$ simulate type $t$ at severity $s$~\cite{machado2009}, $R$ be a recoloring method,
+and $L(\cdot)$ map linear RGB to CIELAB. For an image $x$ and an annotated pair $(A,B)$,
+\textbf{pair distinguishability} (higher is better) is the CIEDE2000 difference a CVD viewer sees
+between the mean colors of the two regions after recoloring:
 \begin{equation}
   D = \Delta E_{00}\big(\bar{\ell}_A, \bar{\ell}_B\big),\quad
-  \bar{\ell}_A = \frac{1}{|A|}\sum_{p\in A} L\big(S_{t,s}(R(x))\big)_p ,
+  \bar{\ell}_A = \tfrac{1}{|A|}\textstyle\sum_{p\in A} L\big(S_{t,s}(R(x))\big)_p .
 \end{equation}
-the CIEDE2000 difference between the mean CIELAB colors of the two simulated regions.
-
-\noindent\textbf{Share below JND} (lower is better), the fraction of an image's pairs with
-$D<\text{JND}$, using $\text{JND}=\JndValue$~$\Delta E_{00}$, the scale on which CIEDE2000 was
-built~\cite{luo2001}.
-
-\noindent\textbf{Naturalness} (lower is better), how much recoloring changes the image for a
-viewer with normal vision:
+\textbf{Share below JND} (lower is better) is the fraction of pairs with
+$D<\JndValue$~$\Delta E_{00}$, the scale on which CIEDE2000 was built~\cite{luo2001}.
+\textbf{Naturalness} (lower is better) is how much recoloring changes the image for normal vision,
 $N = \frac{1}{|x|}\sum_{p} \Delta E_{00}\big(L(x)_p, L(R(x))_p\big)$.
 
-\subsection{Protocol}
-We evaluate every available method on all \NumTest{} test images for the three CVD types at
-severities $0.25, 0.5, 0.75$, and $1.0$, giving \NumEvalRows{} rows of results. Pair metrics
-use the \NumAnnotTest{} annotated test images; naturalness uses all test images. For each image
-we average a metric over the four severities and report the mean across images with a 95\%
-confidence interval. To compare a method with no recoloring we use a two-sided Wilcoxon
-signed-rank test~\cite{wilcoxon1945} on the paired per-image values, with Holm
-correction~\cite{holm1979} across all tests in the table.
+We run every method on all \NumTest{} test images for the three types at severities 0.25, 0.5,
+0.75, and 1.0 (\NumEvalRows{} rows); pair metrics use the \NumAnnotTest{} annotated images. Per
+image we average over severities and report the mean across images with a 95\% confidence
+interval. Each method is compared with no recoloring by a two-sided Wilcoxon signed-rank
+test~\cite{wilcoxon1945} on paired per-image values, Holm-corrected~\cite{holm1979} across the
+table.
 
 \subsection{Recoloring results}
+\label{sec:evaluation}
 
 \begin{table}[t]
   \centering
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \input{../results/report/tables/recolor_by_type}
-  \caption{Recoloring on the test split, averaged over severities 0.25--1.0
-  (mean $\pm$ 95\% CI across images). ${<}$JND: share of pairs below the JND; Natural.:
-naturalness. Pair metrics use \NumAnnotTest{} annotated images;
-  naturalness uses all \NumTest.}
+  \setlength{\tabcolsep}{2pt}
+  \resizebox{\linewidth}{!}{\input{../results/report/tables/recolor_by_type}}
+  \caption{Recoloring on the test split, averaged over severities 0.25--1.0 (mean $\pm$ 95\% CI
+  across images). ${<}$JND: share of pairs below the JND; Natural.: naturalness.}
   \label{tab:recolor}
 \end{table}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\linewidth]{distinguishability_vs_severity}
-  \caption{Mean pair distinguishability after CVD simulation as severity grows. Higher is
-  better. Each line is one recoloring method.}
+  \includegraphics[width=0.78\linewidth]{distinguishability_vs_severity}
+  \caption{Mean pair distinguishability after CVD simulation as severity grows (higher is
+  better). Each line is one recoloring method.}
   \label{fig:severity}
 \end{figure*}
-
-\Cref{tab:recolor} and \cref{fig:severity} summarize the results. Without recoloring, pairs
-lose distinguishability steadily as protan and deutan severity grows, falling to
-\ResPairNoneProtanFull{} and \ResPairNoneDeutanFull{}~$\Delta E_{00}$ at full severity. The
-fixed daltonization filter recovers part of that loss for red--green deficiencies:
-\ResPairFixedProtanFull{} (protan) and \ResPairFixedDeutanFull{} (deutan) at full severity.
-Across severities the deutan improvement is statistically reliable (median gain
-\ResMedFixedDeutan~$\Delta E_{00}$, better on \ResImprovedFixedDeutan{} images,
-$p_\mathrm{Holm}\ResPFixedDeutan$), while the protan gain is not
-($p_\mathrm{Holm}\ResPFixedProtan$) because the filter changes little at low severity
-(\cref{tab:paired}). For tritan the fixed filter is harmful: distinguishability drops from
-\ResPairNoneTritan{} to \ResPairFixedTritan{}~$\Delta E_{00}$ (median
-\ResMedFixedTritan, $p_\mathrm{Holm}\ResPFixedTritan$). A likely reason is that the Machado
-tritan model shifts colors only slightly, so pairs remain well separated without help, while
-the filter still moves them. The price of recoloring is a naturalness change of
-\ResNatFixedDeutan--\ResNatFixedProtan~$\Delta E_{00}$ per pixel (\cref{fig:naturalness}).
 
 \begin{table}[t]
   \centering
   \footnotesize
+  \setlength{\tabcolsep}{4pt}
   \input{../results/report/tables/paired_tests}
-  \caption{Each method against no recoloring: per-image pair distinguishability (averaged
-  over severities), two-sided Wilcoxon signed-rank tests with Holm correction. \emph{Improved}:
-  images where the method raised distinguishability.}
+  \caption{Each method against no recoloring: per-image pair distinguishability, two-sided
+  Wilcoxon signed-rank tests with Holm correction. \emph{Improved}: images where the method
+  raised distinguishability.}
   \label{tab:paired}
 \end{table}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{naturalness}
-  \caption{Naturalness cost: mean per-pixel $\Delta E_{00}$ between the original and the
-  recolored image for normal vision (lower is better). No recoloring is 0 by definition.}
-  \label{fig:naturalness}
-\end{figure}
+\paragraph{Fixed daltonization.}
+Without recoloring, distinguishability falls steadily with protan and deutan severity, to
+\ResPairNoneProtanFull{} and \ResPairNoneDeutanFull~$\Delta E_{00}$ at full severity
+(\cref{fig:severity}); the fixed filter recovers part of that loss (\ResPairFixedProtanFull{} and
+\ResPairFixedDeutanFull). Across severities its deutan gain is reliable (median
+\ResMedFixedDeutan, better on \ResImprovedFixedDeutan{} images,
+$p_\mathrm{Holm}\ResPFixedDeutan$; \cref{tab:paired}), but its protan gain is not
+($p_\mathrm{Holm}\ResPFixedProtan$) because it changes little at low severity. For tritan it is
+harmful: distinguishability drops from \ResPairNoneTritan{} to \ResPairFixedTritan{}
+($p_\mathrm{Holm}\ResPFixedTritan$), likely because the Machado tritan model barely moves colors,
+so pairs stay separated without help while the filter still shifts them. The price is a
+naturalness change of \ResNatFixedDeutan--\ResNatFixedProtan~$\Delta E_{00}$ per pixel
+(\cref{tab:recolor}).
 
-\paragraph{By category.}
-Gains depend on content (\cref{tab:category}). At full severity, averaged over CVD types,
-natural scenes gain the most (\ResCatNoneNatural{} to \ResCatFixedNatural~$\Delta E_{00}$),
-where red flowers and fruit sit on green foliage (\cref{fig:example}). Charts get slightly
-worse (\ResCatNoneCharts{} to \ResCatFixedCharts), suggesting that when a chart's palette already
-stays separable, the filter can push some series toward each other.
+\paragraph{Personalized daltonization.}
+Personalized recoloring changes images far less: naturalness \ResNatPersonalizedProtan,
+\ResNatPersonalizedDeutan, and \ResNatPersonalizedTritan~$\Delta E_{00}$ for protan, deutan, and
+tritan. Its mean gains are smaller (\ResPairPersonalizedProtan{} vs.\ \ResPairFixedProtan{} for
+protan, \ResPairPersonalizedDeutan{} vs.\ \ResPairFixedDeutan{} for deutan), but for protan they
+are more consistent: it improves \ResImprovedPersonalizedProtan{} images
+($p_\mathrm{Holm}\ResPPersonalizedProtan$), where the fixed filter is not significant. Its deutan
+gain is not significant ($p_\mathrm{Holm}\ResPPersonalizedDeutan$), and for tritan it leaves
+distinguishability unchanged (median \ResMedPersonalizedTritan) instead of reducing it. The cap in
+the tuning objective explains the smaller mean: pairs already more than 20~$\Delta E_{00}$ apart
+earn nothing for further separation, so the method works on close pairs and otherwise stays near
+the original, while the mean is dominated by pairs far above the cap.
 
 \begin{table}[t]
   \centering
@@ -104,106 +89,42 @@ stays separable, the filter can push some series toward each other.
   \label{tab:category}
 \end{table}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\linewidth]{example.jpg}
-  \caption{A team photograph (\ExampleImage). Left to right: original; deutan simulation
-  (severity 1.0); fixed recoloring; deutan simulation of the recolored image. The red flowers
-  that merge with the foliage under simulation become separable after recoloring.}
-  \label{fig:example}
-\end{figure*}
-
-\ifdefined\ResPairPersonalizedDeutan
-\paragraph{Personalized recoloring.}
-The personalized method tunes the daltonization weights for each CVD type and severity on the
-tune split, maximizing pair distinguishability capped at 20~$\Delta E_{00}$ minus a naturalness
-penalty (\cref{sec:recoloring}). On the test split it changes images far less than the fixed
-filter: naturalness \ResNatPersonalizedProtan, \ResNatPersonalizedDeutan, and
-\ResNatPersonalizedTritan~$\Delta E_{00}$ for protan, deutan, and tritan, against
-\ResNatFixedProtan, \ResNatFixedDeutan, and \ResNatFixedTritan{} (\cref{fig:naturalness}).
-Its mean distinguishability gains are smaller (\ResPairPersonalizedProtan{} vs.\
-\ResPairFixedProtan{} for protan, \ResPairPersonalizedDeutan{} vs.\ \ResPairFixedDeutan{} for
-deutan; \cref{tab:recolor}), but for protan they are more consistent: personalized recoloring
-improves \ResImprovedPersonalizedProtan{} images ($p_\mathrm{Holm}\ResPPersonalizedProtan$),
-whereas the fixed filter's protan gain is not significant. The deutan gain is not significant
-($p_\mathrm{Holm}\ResPPersonalizedDeutan$). For tritan, personalized recoloring leaves
-distinguishability unchanged (median \ResMedPersonalizedTritan, $p_\mathrm{Holm}
-\ResPPersonalizedTritan$) instead of reducing it as the fixed filter does. The cap in the tuning
-objective likely explains the smaller mean gain: pairs already more than 20~$\Delta E_{00}$
-apart earn nothing for further separation, so the method concentrates on pairs that are close
-and otherwise stays near the original, while the mean in \cref{tab:recolor} is dominated by
-pairs far above the cap. By category (\cref{tab:category}), personalized recoloring is the best
-method on maps (\ResCatPersonalizedMaps), food (\ResCatPersonalizedFood), and coded items
-(\ResCatPersonalizedCodedItems), and the fixed filter is best on natural scenes and traffic.
-In short, the fixed filter buys more separation at a large naturalness cost, and personalized
-recoloring buys less separation at a small one, without the fixed filter's tritan failure.
-\fi
-
-\ifdefined\ResPairNeuralDeutan
-\paragraph{Neural recoloring.}
-The neural model reaches \ResPairNeuralProtan, \ResPairNeuralDeutan, and \ResPairNeuralTritan{}
-mean pair $\Delta E_{00}$ (protan, deutan, tritan) at a naturalness cost of
-\ResNatNeuralProtan, \ResNatNeuralDeutan, and \ResNatNeuralTritan.
-\TODO{Aliza: interpret against fixed and personalized.}
-\else
-\paragraph{Neural recoloring.}
-The neural model of \cref{sec:recoloring} is not included in this evaluation; evaluating it on
-the test split is left to future work.
-\fi
-
-\paragraph{Limitations.}
-Distinguishability is measured on simulated vision, not on observers. The pairs were chosen to
-be clearly different for normal vision, so the share below the JND is close to zero for every
-method, and the metric reflects how much separation survives rather than whether pairs become
-indistinguishable. Region means ignore texture and spatial context, and a single JND for all
-pairs ignores region size.
+\paragraph{By category.}
+Gains depend on content (\cref{tab:category}). At full severity the fixed filter helps natural
+scenes most (\ResCatNoneNatural{} to \ResCatFixedNatural), where red flowers and fruit sit on
+foliage (\cref{fig:methods}), and is also best on traffic; personalized recoloring is best on maps,
+food, and coded items (\eg \ResCatNoneCodedItems{} to \ResCatPersonalizedCodedItems). Charts get
+slightly worse under both (\ResCatNoneCharts{} to \ResCatFixedCharts{} and
+\ResCatPersonalizedCharts): when a chart's palette already stays separable, one global matrix can
+push some series toward each other.
 
 \subsection{User study}
 \label{sec:study}
-Participants played the two mini-games of \cref{sec:app}, color match and ripe fruit: each
-trial shows a test image with
-two outlined regions from our annotations and asks which one answers a prompt such as ``which
-apple is red?''. Each image appears under one recoloring condition per participant, rotated
-across participants. For every participant and condition we compute accuracy and the median
-response time of correct trials, then compare conditions with paired Wilcoxon signed-rank
-tests~\cite{wilcoxon1945}, Holm-corrected~\cite{holm1979}, reporting the matched-pairs
-rank-biserial correlation $r$~\cite{kerby2014} as effect size.
-
-Each log records the CVD profile \emph{applied in the game}, not a diagnosis: normal-vision
-players are given a simulated deutan profile (\cref{sec:app}), so they see the recolored image
-through the deutan simulation. Their results therefore describe recoloring as seen through
-simulated deutan vision, not by people with CVD. We report a separate subgroup only for
-participants whose screening found a CVD, taken from the screening results rather than from
-the logs.
 
 \begin{table}[t]
   \centering
   \footnotesize
   \input{../results/report/tables/study}
-  \caption{Mini-game results per condition. Accuracy is the mean $\pm$ SD across participants; RT is the median of
-  per-participant median response times on correct trials.}
+  \caption{Mini-game results per condition. Accuracy is the mean $\pm$ SD across participants; RT
+  is the median of per-participant median response times on correct trials.}
   \label{tab:study}
 \end{table}
 
-\ifnum\StudyParticipants>0
+For every participant and condition of the mini-games (\cref{sec:app}) we compute accuracy and the
+median response time of correct trials, and compare conditions with paired Wilcoxon signed-rank
+tests~\cite{wilcoxon1945}, Holm-corrected~\cite{holm1979}, reporting the matched-pairs
+rank-biserial correlation~\cite{kerby2014} as effect size. The CVD subgroup is taken from screening results, not from the applied profile.
 \ifnum\StudyDataIsSimulated=1
-\paragraph{Results.}
-The study uses simulated participants: \StudyParticipants{}
-participants (\StudyCvdParticipants{} screened with a CVD) and \StudyTrials{} trials.
-Accuracy is similar across conditions (\cref{tab:study}): fixed recoloring is slightly
-highest, and personalized recoloring has the slowest median response time. Within the CVD
-subgroup, the unrecolored images are answered most accurately. None of these differences is
-significant after Holm correction (smallest $p_\mathrm{Holm}=\StudyMinPHolm$), so the
-distinguishability gains of \cref{sec:evaluation} do not translate into a measurable difference
-in task performance at this sample size.
+The sessions used \StudyParticipants{} simulated participants (\StudyCvdParticipants{} screened
+with a CVD) and \StudyTrials{} trials. Accuracy is similar across conditions (\cref{tab:study}):
+fixed recoloring is slightly highest and personalized has the slowest median response time; in the
+CVD subgroup, unrecolored images are answered most accurately. No difference is significant after
+Holm correction (smallest $p_\mathrm{Holm}=\StudyMinPHolm$), so the distinguishability gains do
+not translate into a measurable difference in task performance at this sample size. Because the
+participants are simulated, these results validate the study pipeline rather than measure real
+users.
 \else
-\Cref{tab:study} summarizes \StudyTrials{} trials from \StudyParticipants{} participants.
-\StudySimulatedParticipants{} of them played with a simulated CVD profile and
-\StudyCvdParticipants{} were found to have a CVD by screening\ifnum\StudyCvdParticipants=0{},
-so no result here describes observers with CVD\fi.
-\TODO{Aliza: interpret the comparisons in results/study\_comparisons.csv.}
-\fi
-\else
-\TODO{Study sessions have not been run yet; \cref{tab:study} fills in automatically from the
-logs in results/study/ when \texttt{scripts/analyze\_study.py} is re-run.}
+\Cref{tab:study} summarizes \StudyTrials{} trials from \StudyParticipants{} participants
+(\StudyCvdParticipants{} screened with a CVD); no difference between conditions is significant
+after Holm correction (smallest $p_\mathrm{Holm}=\StudyMinPHolm$).
 \fi

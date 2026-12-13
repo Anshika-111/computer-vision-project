@@ -1,0 +1,25 @@
+% Owner: Avneet (screening evaluation with simulated observers).
+\subsection{Screening with simulated observers}
+\label{sec:screeningeval}
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \input{../results/report/tables/screening}
+  \caption{Screening with simulated observers: share of sessions whose CVD type is identified, for
+  observers within each type's designed severity range, at three lapse rates.}
+  \label{tab:screening}
+\end{table}
+
+Normal observers and every type at severities $0.1,\dots,1$ take the 24-plate test, reading a
+plate exactly when its simulated contrast is above the hidden threshold; to mimic attention slips
+each answer is flipped with a lapse probability of 0, 5, or 10\% (\ScrSessions{} sessions). Without lapses (\cref{tab:screening}), normal, deutan,
+and tritan observers within their designed range are always identified and protan reaches
+\ScrAccProtanNoLapse\%: its only miss, protan at severity 0.4, is scored as deutan because mild
+protan and deutan observers fail the same plates. When the type is right, the severity error is
+small (mean absolute error \ScrMaeProtanNoLapse{} for protan, \ScrMaeDeutanNoLapse{} for deutan).
+At a 10\% lapse rate, accuracy falls to \ScrAccTritanLapseTen--\ScrAccDeutanLapseTen\%; about half
+of the errors are protan--deutan confusions and most others are observers, especially tritan,
+scored as normal. Observers below the designed range are scored as normal. Since the observers
+follow the same model that designs the plates, this checks that plates, validation, and scoring
+are consistent, not that the test agrees with a clinical diagnosis.

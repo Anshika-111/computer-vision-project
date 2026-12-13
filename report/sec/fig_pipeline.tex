@@ -1,0 +1,32 @@
+% Owner: whole team (drafted by Iris). ChromaFix pipeline overview.
+\begin{figure}[t]
+  \centering
+  \footnotesize
+  \begin{tikzpicture}[
+      box/.style={draw=cvprblue, rounded corners=2pt, fill=cvprblue!7, align=center,
+                  inner sep=2.5pt, minimum height=7mm, text width=#1},
+      box/.default=21mm,
+      arr/.style={-{Latex[length=1.6mm]}, semithick, draw=black!70}]
+    \node[box] (plates) at (0,0) {Generated\\plates};
+    \node[box] (score) at (2.85,0) {Scoring\\(answers)};
+    \node[box] (prof) at (5.7,0) {Profile\\$(t,s,c)$};
+    \node[box=78mm] (mats) at (2.85,-1.1)
+      {$3{\times}3$ matrices on linear RGB: simulation $S_{t,s}$ (Machado),
+       recoloring $R$ (none / fixed / personalized)};
+    \node[box] (img) at (0,-2.2) {Image mode\\(Python)};
+    \node[box] (live) at (2.85,-2.2) {Live mode\\(WebGL)};
+    \node[box] (game) at (5.7,-2.2) {Mini-games\\(study)};
+    \node[box=78mm] (eval) at (2.85,-3.3)
+      {Evaluation: CIEDE2000 pair distinguishability \& naturalness on the test split;
+       study logs (accuracy, response time)};
+    \draw[arr] (plates) -- (score);
+    \draw[arr] (score) -- (prof);
+    \draw[arr] (prof) -- (prof |- mats.north);
+    \foreach \n in {img, live, game} \draw[arr] (mats.south -| \n) -- (\n);
+    \draw[arr] (img) -- (img |- eval.north);
+    \draw[arr] (game) -- (game |- eval.north);
+  \end{tikzpicture}
+  \caption{ChromaFix pipeline. Screening produces a profile (type $t$, severity $s$, confidence
+  $c$) that selects one simulation and one recoloring matrix, shared by every view.}
+  \label{fig:pipeline}
+\end{figure}

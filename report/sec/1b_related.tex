@@ -1,0 +1,33 @@
+% Owner: whole team (drafted by Iris).
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{CVD simulation.}
+Brettel \etal~\cite{brettel1997} simulate dichromacy by projecting colors in LMS cone space onto
+two half-planes that model what a dichromat perceives, and Vi\'enot \etal~\cite{vienot1999}
+simplify this to a single linear projection fast enough to check displays. Machado
+\etal~\cite{machado2009} derive their model from a stage theory of color vision in which
+anomalous trichromacy is a shift of one cone's spectral sensitivity, which yields one $3\times3$
+matrix per type and severity. We use it because a continuous severity parameter is exactly what
+personalization needs.
+
+\paragraph{Recoloring.}
+Daltonization~\cite{fidaner2005} computes the error between an image and its simulation and moves
+it into channels the viewer still perceives; it is linear and cheap but ignores image content.
+Optimization-based methods preserve contrast instead: Rasche \etal~\cite{rasche2005} map colors
+into a lower-dimensional gamut while keeping perceived differences, and Kuhn
+\etal~\cite{kuhn2008} recolor images for dichromats with a mass-spring optimization that keeps
+colors natural and is much faster than earlier approaches. Ribeiro and Gomes~\cite{ribeiro2019}
+survey the field and group methods by the deficiency they target. We stay in the linear
+daltonization family so the method can run per pixel on live video, and add tuning per type and
+severity; our neural extension is a learned nonlinear per-pixel variant trained without labels.
+
+\paragraph{Personalization, screening, and evaluation.}
+Clinical screening uses pseudoisochromatic plates such as the Ishihara test~\cite{ishihara1917},
+which detect a red--green deficiency but are not designed to grade its severity. Flatla and
+Gutwin~\cite{flatla2012} calibrate a model of one user's color differentiation with a short task
+and use it to drive recoloring. We follow the same idea but calibrate with plates generated from the simulation model
+itself, so the screening result maps directly onto simulation and recoloring parameters.
+Simon-Liedtke and Farup~\cite{simonliedtke2016} evaluate daltonization behaviorally with
+visual-search accuracy and response time; our mini-games follow this design, alongside CIEDE2000
+metrics on annotated region pairs.

@@ -7,6 +7,9 @@
 \input{preamble}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 \graphicspath{{../results/report/figures/}}
 
 \definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
@@ -28,10 +31,22 @@ CS 4391 Computer Vision, Group 6}
 \maketitle
 \input{sec/0_abstract}
 \input{sec/1_intro}
+\input{sec/1b_related}
+
+\section{Method}
+\label{sec:method}
+ChromaFix has three parts that share one color pipeline (\cref{fig:pipeline}): screening
+estimates a CVD profile, the profile selects a simulation matrix and a recoloring method, and the
+application applies both to images, live video, and mini-games.
+\input{sec/fig_pipeline}
 \input{sec/2_simulation_screening}
 \input{sec/3_recoloring}
 \input{sec/4_app}
+
+\section{Experiments}
+\label{sec:experiments}
 \input{sec/5_data}
+\input{sec/2b_screening_eval}
 \input{sec/6_evaluation}
 \input{sec/7_conclusion}
 {

@@ -9,8 +9,8 @@ color information they miss), redistribute it with an error-shift matrix $E$, an
   \mathbf{y} = \mathbf{x} + E(\mathbf{x} - S\mathbf{x}) = \big(I + E(I - S)\big)\mathbf{x},
 \end{equation}
 where $S$ is the simulation matrix of \cref{sec:simulation}. For protan and deutan, $E$ keeps the
-green and blue errors and adds 0.7 of the red error to each; for tritan, which Fidaner \etal\ do
-not cover, we use the mirrored form on the blue error. The fixed method always uses the
+green and blue errors and adds 0.7 of the red error to each; for tritan we use the mirrored form
+on the blue error, which is our own adaptation. The fixed method always uses the
 full-severity $S$. Because the intermediate simulation is not clipped, the method is a single
 $3\times3$ matrix, clipped once at the end, and the same matrix drives the live mode.
 

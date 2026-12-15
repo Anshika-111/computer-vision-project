@@ -30,7 +30,16 @@ digit from being read from lightness alone. Validation records each plate's \emp
 per type, the lowest grid severity at which its simulated contrast drops to the threshold, and
 discards plates that are too faint for normal vision, never fail for their target type, or
 (controls) fail for anyone. We generate 10 plates per type and level plus 6 controls; a session
-shows 24: 3 controls and targets balanced over type and difficulty.
+shows 24: 3 controls and targets balanced over type and difficulty (\cref{fig:plates}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{screening_plates}
+  \caption{Generated plates as normal vision sees them (top) and as the target type sees them at
+  severity 1.0 (bottom). The control stays readable and the target digit disappears. The tritan
+  plate is the faintest for normal vision because its colors must stay inside the display gamut.}
+  \label{fig:plates}
+\end{figure}
 
 \paragraph{Scoring.}
 The user answers each plate with a digit or ``none''. Every candidate profile (normal, or a type

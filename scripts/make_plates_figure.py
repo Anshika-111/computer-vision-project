@@ -52,7 +52,7 @@ def main() -> None:
         ):
             pick[p.target_type] = p
 
-    fig, ax = plt.subplots(2, 4, figsize=(3.35, 1.95), dpi=300)
+    fig, ax = plt.subplots(2, 4, figsize=(3.35, 1.73), dpi=300)
     for j, key in enumerate(TITLES):
         img = render_plate(pick[key], size=300).astype(np.float32)
         views = [img, simulate(img, SIM_TYPE[key], 1.0)]

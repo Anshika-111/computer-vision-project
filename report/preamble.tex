@@ -42,6 +42,9 @@
 %% Fine-tune paragraph spacing.
 %%
 % \renewcommand{\paragraph}[1]{\vspace{.5em}\noindent\textbf{#1.}}
+\makeatletter % tighter space above \paragraph headings (was 3.25ex) to fit 6 pages
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.5ex \@plus.5ex \@minus.2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
 
 %%
 %% Globally adjusts space between figure and caption.
